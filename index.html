@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediaProZ - Local Capture</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .glass-morphism {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .video-container {
+            position: relative;
+            overflow: hidden;
+            border-radius: 1.5rem;
+            background: #000;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #e2e8f0;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-900 min-h-screen pb-20">
+
+    <nav class="sticky top-0 z-40 w-full glass-morphism border-b border-slate-200 px-6 py-4 mb-8">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold">Z</div>
+                <h1 class="text-xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-violet-600">
+                    MediaProZ
+                </h1>
+            </div>
+            <div class="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full uppercase tracking-wider">
+                Local Mode
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-4xl mx-auto px-4">
+        <div class="space-y-6">
+            <section class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h2 class="text-lg font-bold flex items-center gap-2">
+                            <span class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
+                            Live Camera
+                        </h2>
+                        <p class="text-xs text-slate-500">Capture photos or videos to your device</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="text-xs font-bold text-slate-400 uppercase">Timer:</label>
+                        <select id="timer-select" class="text-sm bg-slate-50 border-none rounded-lg py-1 px-3 font-semibold focus:ring-2 ring-indigo-500">
+                            <option value="0">Off</option>
+                            <option value="3">3s</option>
+                            <option value="5">5s</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="video-container aspect-video mb-6 shadow-2xl">
+                    <video id="video-stream" autoplay muted playsinline class="w-full h-full object-cover"></video>
+                    <div id="timer-overlay" class="absolute inset-0 flex items-center justify-center text-white text-8xl font-black hidden pointer-events-none bg-black/20"></div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <button id="capture-btn" class="flex items-center justify-center gap-3 p-4 rounded-2xl bg-indigo-600 text-white hover:bg-indigo-700 transition-all active:scale-95 disabled:opacity-50">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.218A2 2 0 0110.778 3h2.444a2 2 0 011.664.89l.812 1.218A2 2 0 0017.07 7H18a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        <span class="font-bold">Take Photo</span>
+                    </button>
+                    <button id="record-btn" class="flex items-center justify-center gap-3 p-4 rounded-2xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all active:scale-95 disabled:opacity-50">
+                        <svg id="record-icon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        <span class="font-bold" id="record-label">Record Video</span>
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Review Modal -->
+    <div id="review-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/90 backdrop-blur-sm hidden">
+        <div class="bg-white rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl transform transition-all scale-95 opacity-0" id="modal-content">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">Review Capture</h3>
+                    <button id="cancel-modal" class="text-slate-400 hover:text-slate-600">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+                
+                <div class="aspect-video bg-black rounded-2xl overflow-hidden mb-6" id="preview-box">
+                    <canvas id="photo-preview" class="w-full h-full object-contain hidden"></canvas>
+                    <video id="video-preview" controls class="w-full h-full object-contain hidden"></video>
+                </div>
+
+                <div class="space-y-4">
+                    <button id="download-btn" class="w-full py-4 px-4 rounded-2xl font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xl shadow-indigo-200 transition-all flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        <span>Save to Device</span>
+                    </button>
+                    <button id="discard-btn" class="w-full py-3 px-4 rounded-xl font-bold text-rose-500 hover:bg-rose-50 transition-colors">Discard</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="hidden-canvas" class="hidden"></canvas>
+
+    <script>
+        let videoStream = null;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let currentMedia = { type: null, data: null };
+
+        const video = document.getElementById('video-stream');
+        const timerOverlay = document.getElementById('timer-overlay');
+        const captureBtn = document.getElementById('capture-btn');
+        const recordBtn = document.getElementById('record-btn');
+        const reviewModal = document.getElementById('review-modal');
+        const modalContent = document.getElementById('modal-content');
+        const photoPreview = document.getElementById('photo-preview');
+        const videoPreview = document.getElementById('video-preview');
+        const cancelModal = document.getElementById('cancel-modal');
+        const discardBtn = document.getElementById('discard-btn');
+        const downloadBtn = document.getElementById('download-btn');
+
+        async function initCamera() {
+            try {
+                videoStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: { ideal: 1280 }, height: { ideal: 720 } }, 
+                    audio: true 
+                });
+                video.srcObject = videoStream;
+            } catch (err) {
+                console.error("Camera error:", err);
+                alert("Please enable camera permissions to use MediaProZ.");
+            }
+        }
+
+        async function takePhoto() {
+            const timer = parseInt(document.getElementById('timer-select').value);
+            if (timer > 0) {
+                captureBtn.disabled = true;
+                recordBtn.disabled = true;
+                for (let i = timer; i > 0; i--) {
+                    timerOverlay.textContent = i;
+                    timerOverlay.classList.remove('hidden');
+                    await new Promise(r => setTimeout(r, 1000));
+                }
+                timerOverlay.classList.add('hidden');
+                captureBtn.disabled = false;
+                recordBtn.disabled = false;
+            }
+
+            const canvas = document.getElementById('hidden-canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            
+            currentMedia = {
+                type: 'photo',
+                data: canvas.toDataURL('image/png')
+            };
+            showModal();
+        }
+
+        function toggleRecording() {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                return;
+            }
+
+            recordedChunks = [];
+            const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+            mediaRecorder = new MediaRecorder(videoStream, { mimeType });
+
+            mediaRecorder.ondataavailable = (e) => {
+                if (e.data.size > 0) recordedChunks.push(e.data);
+            };
+
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                const reader = new FileReader();
+                reader.readAsDataURL(blob);
+                reader.onloadend = () => {
+                    currentMedia = { type: 'video', data: reader.result };
+                    showModal();
+                };
+                resetRecordUI();
+            };
+
+            mediaRecorder.start();
+            setRecordUI();
+        }
+
+        function setRecordUI() {
+            recordBtn.classList.remove('bg-slate-100', 'text-slate-700');
+            recordBtn.classList.add('bg-rose-500', 'text-white');
+            document.getElementById('record-label').textContent = 'Stop Recording';
+            document.getElementById('record-icon').innerHTML = `<rect x="6" y="6" width="12" height="12" fill="currentColor" />`;
+            captureBtn.disabled = true;
+        }
+
+        function resetRecordUI() {
+            recordBtn.classList.add('bg-slate-100', 'text-slate-700');
+            recordBtn.classList.remove('bg-rose-500', 'text-white');
+            document.getElementById('record-label').textContent = 'Record Video';
+            document.getElementById('record-icon').innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>`;
+            captureBtn.disabled = false;
+        }
+
+        function showModal() {
+            reviewModal.classList.remove('hidden');
+            setTimeout(() => {
+                modalContent.classList.remove('scale-95', 'opacity-0');
+            }, 10);
+
+            if (currentMedia.type === 'photo') {
+                videoPreview.classList.add('hidden');
+                photoPreview.classList.remove('hidden');
+                const img = new Image();
+                img.onload = () => {
+                    photoPreview.width = img.width;
+                    photoPreview.height = img.height;
+                    photoPreview.getContext('2d').drawImage(img, 0, 0);
+                };
+                img.src = currentMedia.data;
+            } else {
+                photoPreview.classList.add('hidden');
+                videoPreview.classList.remove('hidden');
+                videoPreview.src = currentMedia.data;
+                videoPreview.play();
+            }
+        }
+
+        function closeModal() {
+            modalContent.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                reviewModal.classList.add('hidden');
+                videoPreview.src = '';
+                videoPreview.pause();
+            }, 200);
+        }
+
+        function downloadMedia() {
+            const link = document.createElement('a');
+            link.href = currentMedia.data;
+            const extension = currentMedia.type === 'photo' ? 'png' : 'webm';
+            link.download = `MediaProZ-${Date.now()}.${extension}`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            closeModal();
+        }
+
+        initCamera();
+        captureBtn.addEventListener('click', takePhoto);
+        recordBtn.addEventListener('click', toggleRecording);
+        cancelModal.addEventListener('click', closeModal);
+        discardBtn.addEventListener('click', closeModal);
+        downloadBtn.addEventListener('click', downloadMedia);
+
+        window.addEventListener('beforeunload', () => {
+            if (videoStream) videoStream.getTracks().forEach(t => t.stop());
+        });
+    </script>
+</body>
+</html>
